@@ -1,0 +1,285 @@
+<div class="chat-app container-fluid h-100 p-0">
+  <div [class.side-collapsed]="!sideOpen" class="chat-row h-100">
+    <!-- Chat History -->
+    <div [class.collapsed]="!sideOpen" class="chat-history-section d-flex flex-column p-3 overflow-hidden">
+      <div class="sidebar-top d-flex align-items-center">
+        <div class="app-icon" role="button" tabindex="0" (click)="onLogoClick()" aria-label="Toggle sidebar">
+          <svg role="img" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+            <title>PromptaAI - more than nothing</title>
+            <path
+              d="M2.474 17.75V24h4.401v-5.979c0-.582.232-1.14.645-1.551a2.204 2.204 0 0 1 1.556-.643h4.513a7.955 7.955 0 0 0 5.612-2.318 7.907 7.907 0 0 0 2.325-5.595 7.91 7.91 0 0 0-2.325-5.596A7.958 7.958 0 0 0 13.587 0H2.474v7.812h4.401V4.129h6.416c.995 0 1.951.394 2.656 1.097.704.7 1.1 1.653 1.101 2.646a3.742 3.742 0 0 1-1.101 2.648 3.766 3.766 0 0 1-2.656 1.097H8.627a6.158 6.158 0 0 0-4.352 1.795 6.133 6.133 0 0 0-1.801 4.338Z" />
+          </svg>
+        </div>
+        <button class="side-toggle" (click)="toggleSide()" aria-label="Toggle chat history">
+          <span class="icon-open">◀</span>
+          <span class="icon-closed">▶</span>
+        </button>
+      </div>
+      <div class="side-bar-buttons mb-5 mt-2">
+        <button class="new-conversation-btn" (click)="openNewConversation()">New Conversation</button>
+        <button class="search-chats-btn" (click)="openSearch()" aria-label="Search Chats">
+          <svg viewBox="0 0 24 24" class="search-icon" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+            <path
+              d="M15.5 14h-.79l-.28-.27A6.471 6.471 0 0 0 16 9.5 6.5 6.5 0 1 0 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zM9.5 14C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z" />
+          </svg>
+          <span>Search Chats</span>
+        </button>
+      </div>
+      <h5 class="fw-bold">Chat History</h5>
+      <div class="flex-grow-1 overflow-auto chat-history">
+        <div *ngFor="let convo of conversations" class="chat-history-tile" (click)="selectConversation(convo)"
+          [class.selected]="convo.conversationId === selectedConversationId"
+          [attr.aria-selected]="convo.conversationId === selectedConversationId">
+          <div class="tile-text">{{ convo.conversationName }}</div>
+          <svg *ngIf="convo.isPinned === 1" class="pin-icon" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"
+            aria-label="Pinned" width="16" height="16">
+            <path fill="currentColor" d="M16,12V4H17V2H7V4H8V12L6,14V16H11.2V22H12.8V16H18V14L16,12Z" />
+          </svg>
+          <details class="tile-actions" role="list" (click)="$event.stopPropagation()" (toggle)="onTileToggle($event)">
+            <summary aria-label="Tile actions" title="Actions">⋯</summary>
+            <ul class="tile-menu" role="menu">
+              <li role="menuitem" *ngIf="convo.isPinned !== 1">
+                <button type="button" class="tile-action-btn" (click)="pinConversation(convo);">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" class="action-icon"
+                    aria-hidden="true">
+                    <path d="M16,12V4H17V2H7V4H8V12L6,14V16H11.2V22H12.8V16H18V14L16,12Z" />
+                  </svg>
+                  <span class="action-label">Pin</span>
+                </button>
+              </li>
+              <li role="menuitem" *ngIf="convo.isPinned === 1">
+                <button type="button" class="tile-action-btn" (click)="pinConversation(convo);">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" class="action-icon"
+                    aria-hidden="true">
+                    <path d="M16,12V4H17V2H7V4H8V12L6,14V16H11.2V22H12.8V16H18V14L16,12Z" />
+                  </svg>
+                  <span class="action-label">Unpin</span>
+                </button>
+              </li>
+              <li role="menuitem">
+                <button type="button" class="tile-action-btn" (click)="archiveConversation(convo);">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" class="action-icon"
+                    aria-hidden="true">
+                    <rect x="3" y="3" width="18" height="4" rx="1.5"></rect>
+                    <path d="M21 9v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V9" fill="none" stroke="currentColor"
+                      stroke-width="1.2"></path>
+                  </svg>
+                  <span class="action-label">Archive</span>
+                </button>
+              </li>
+              <li role="menuitem">
+                <button type="button" class="tile-action-btn" (click)="renameConversation(convo);">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" class="action-icon"
+                    aria-hidden="true">
+                    <path
+                      d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04a1 1 0 0 0 0-1.41l-2.34-2.34a1 1 0 0 0-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z" />
+                  </svg>
+                  <span class="action-label">Rename</span>
+                </button>
+              </li>
+              <li role="menuitem">
+                <button type="button" class="tile-action-btn tile-action-delete" (click)="deleteConversation(convo);">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" class="action-icon"
+                    aria-hidden="true">
+                    <path d="M6 7h12v13a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2V7z" />
+                    <path d="M9 3h6v2H9z" />
+                  </svg>
+                  <span class="action-label">Delete</span>
+                </button>
+              </li>
+            </ul>
+          </details>
+        </div>
+      </div>
+      <div class="sidebar-bottom mt-3">
+        <button type="button" class="archived-chats-btn btn btn-outline-secondary w-100 d-flex align-items-center"
+          aria-label="Archived Chats" title="Archived Chats" (click)="openArchived()">
+          <svg class="archive-icon" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"
+            focusable="false" width="20" height="20">
+            <rect x="3" y="3" width="18" height="4" rx="1.5" fill="currentColor"></rect>
+            <path d="M21 9v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V9" fill="none" stroke="currentColor" stroke-width="1.5"
+              stroke-linecap="round" stroke-linejoin="round"></path>
+            <path d="M10 13h4" stroke="white" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"></path>
+          </svg>
+          <span class="archive-label ms-2">Archived Chats</span>
+        </button>
+        <!-- Archived Modal -->
+        <div *ngIf="archivedModalVisible" class="rename-modal-overlay">
+          <div class="search-modal-dialog">
+            <h5 class="mb-3">Archived Chats</h5>
+            <div *ngIf="archivedConversations.length === 0" class="mb-2">No archived chats available.</div>
+            <div *ngIf="archivedConversations.length > 0" class="search-results">
+              <div *ngFor="let a of archivedConversations"
+                class="search-result d-flex align-items-center justify-content-between"
+                (click)="selectConversation(a); closeArchivedModal();">
+                <div class="me-3" style="flex:1 1 auto;">
+                  <div class="fw-bold">{{ a.conversationName || 'Untitled conversation' }}</div>
+                  <div class="snippet">{{ stripMarkdown(a.messages && a.messages.length ? a.messages[a.messages.length -
+                    1].messageText : '') | slice:0:75 }}...</div>
+                </div>
+                <button type="button" class="unarchive-btn" title="Unarchive" aria-label="Unarchive"
+                  (click)="archiveConversation(a); $event.stopPropagation();">
+                  <svg viewBox="0 0 24 24" width="18" height="18" xmlns="http://www.w3.org/2000/svg" fill="none"
+                    stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+                    <rect x="3" y="3" width="18" height="4" rx="1.5" fill="currentColor"></rect>
+                    <path d="M21 9v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V9" stroke="currentColor"></path>
+                    <path d="M12 8v8" stroke="white"></path>
+                    <path d="M9 11l3-3 3 3" stroke="white"></path>
+                  </svg>
+                </button>
+              </div>
+            </div>
+            <div class="d-flex justify-content-end gap-2 search-modal-buttons mt-3">
+              <button class="btn" (click)="closeArchivedModal()">Close</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <!-- Chat Window -->
+    <div class="chat-window-section d-flex flex-column p-4">
+      <div class="chat-header d-flex align-items-center justify-content-between mb-2">
+        <div class="chat-header-left d-flex align-items-center">
+          <h3 class="fw-bold application-name mb-0">PromptaAI</h3>
+          <div *ngIf="selectedConversationName" class="current-convo-name ms-2">{{ selectedConversationName }}</div>
+        </div>
+        <div class="chat-header-right d-flex align-items-center">
+        </div>
+      </div>
+      <div class="flex-grow-1 overflow-auto mb-2 welcome-message">
+        <ng-container *ngIf="welcomeVisible; else chatContent">
+          <div class="welcome-center">
+            <h2 class="welcome-short">Hi — how can I help you today?</h2>
+          </div>
+        </ng-container>
+        <div id="display-area"></div>
+        <ng-template #chatContent>
+          <div *ngFor="let pair of userBotPairs; let pi = index" class="conversation-set" id="pair-{{pi}}"
+            [attr.data-pair-index]="pi">
+            <div class="user-pair">
+              <div class="user-message-formal user-pop">
+                <span class="msg-label">You:</span> {{ pair.user }}
+              </div>
+            </div>
+            <div class="message-actions">
+              <button type="button" class="copy-btn" (click)="copyText(pair.user)" title="Copy message"
+                aria-label="Copy user message">
+                <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
+                  <path fill="currentColor"
+                    d="M16 1H4c-1.1 0-2 .9-2 2v12h2V3h12V1zm3 4H8c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h11c1.1 0 2-.9 2-2V7c0-1.1-.9-2-2-2zm0 16H8V7h11v14z" />
+                </svg>
+              </button>
+            </div>
+            <div class="bot-pair">
+              <div class="bot-message-formal bot-pop">
+                <ng-container *ngIf="pair.bot === 'Thinking...'; else botText">
+                  <div class="bot-loading">
+                    <div class="loader-icon" aria-hidden="true">
+                      <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                        <path
+                          d="M2.474 17.75V24h4.401v-5.979c0-.582.232-1.14.645-1.551a2.204 2.204 0 0 1 1.556-.643h4.513a7.955 7.955 0 0 0 5.612-2.318 7.907 7.907 0 0 0 2.325-5.595 7.91 7.91 0 0 0-2.325-5.596A7.958 7.958 0 0 0 13.587 0H2.474v7.812h4.401V4.129h6.416c.995 0 1.951.394 2.656 1.097.704.7 1.1 1.653 1.101 2.646a3.742 3.742 0 0 1-1.101 2.648 3.766 3.766 0 0 1-2.656 1.097H8.627a6.158 6.158 0 0 0-4.352 1.795 6.133 6.133 0 0 0-1.801 4.338Z" />
+                      </svg>
+                    </div>
+                    <div class="loader-bubbles" aria-hidden="true">
+                      <span class="loader-bubble"></span>
+                      <span class="loader-bubble"></span>
+                      <span class="loader-bubble"></span>
+                    </div>
+                  </div>
+                </ng-container>
+                <ng-template #botText>
+                  <span [innerHTML]="pair.bot"></span>
+                </ng-template>
+              </div>
+            </div>
+            <div class="bot-message-actions" *ngIf="pair.bot != 'Thinking...'">
+              <button type="button" class="copy-btn" (click)="copyText(stripHtml(pair.bot))" title="Copy message"
+                aria-label="Copy bot message">
+                <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
+                  <path fill="currentColor"
+                    d="M16 1H4c-1.1 0-2 .9-2 2v12h2V3h12V1zm3 4H8c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h11c1.1 0 2-.9 2-2V7c0-1.1-.9-2-2-2zm0 16H8V7h11v14z" />
+                </svg>
+              </button>
+            </div>
+          </div>
+        </ng-template>
+      </div>
+      <button *ngIf="showScrollButton" type="button" class="scroll-to-bottom-btn" (click)="scrollToBottomClick()"
+        aria-label="Go to bottom" title="Go to bottom">
+        <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg" fill="currentColor" width="24" height="24">
+          <path d="M7.41 8.59L12 13.17l4.59-4.58L18 10l-6 6-6-6 1.41-1.41z" />
+        </svg>
+      </button>
+      <!-- Selected files preview (shows when files are chosen but not yet sent) -->
+      <div *ngIf="selectedFiles && selectedFiles.length" class="selected-files-preview">
+        <div *ngFor="let f of selectedFiles; let i = index" class="file-pill">
+          <svg class="file-icon" viewBox="0 0 24 24" width="18" height="18" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+            <rect x="3" y="3" width="18" height="18" rx="2" fill="#e74c3c"></rect>
+            <text x="12" y="16" text-anchor="middle" font-size="10" fill="#fff">PDF</text>
+          </svg>
+          <div class="file-name" title="{{ f.name }}">{{ f.name }}</div>
+          <button type="button" class="file-remove" (click)="removeSelectedFile(i)" aria-label="Remove file">✕</button>
+        </div>
+      </div>
+
+      <div class="chat-window-input d-flex">
+        <div class="input-with-icon w-100 position-relative">
+          <textarea #aiInput rows="1" class="ai-textbox form-control" placeholder="Ask anything"
+            [(ngModel)]="userMessage" (keydown)="onInputKeydown($event)"
+            (input)="autoResize($any($event.target))"></textarea> 
+          <!-- hidden file input for uploads -->
+          <input #fileInput type="file" style="display:none" multiple (change)="onFilesSelected($event)"
+            accept=".pdf,.doc,.docx,.xls,.xlsx" />
+
+          <!-- attach button (pin icon) aligned to left of textbox -->
+          <button type="button" class="ai-attach-button" (click)="fileInput.click()" title="Attach files"
+            aria-label="Attach files">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" xmlns="http://www.w3.org/2000/svg"
+              aria-hidden="true">
+              <path d="M19 11h-6V5h-2v6H5v2h6v6h2v-6h6z" />
+            </svg>
+          </button>
+
+          <button type="button" class="ai-send-button" (click)="sendMessage()" aria-label="Send">
+            <img src="/send-button.svg" alt="Send" class="send-icon" />
+          </button>
+        </div>
+      </div>
+      <div *ngIf="toastVisible" class="copy-toast" aria-live="polite">{{ toastMessage }}</div>
+    </div>
+    <!-- Search Modal -->
+    <div *ngIf="searchModalVisible" class="rename-modal-overlay">
+      <div class="search-modal-dialog">
+        <h5 class="mb-3">Search Chats</h5>
+        <div class="d-flex gap-2">
+          <input type="text" class="input-search-chats form-control mb-2" [(ngModel)]="searchQuery"
+            placeholder="Search for chats" (input)="onSearchInput()" />
+        </div>
+        <div class="search-results mt-2">
+          <div *ngIf="searchResults.length === 0">No results</div>
+          <div *ngFor="let r of searchResults" class="search-result"
+            (click)="selectConversation(r, r._matchIndex); closeSearchModal();">
+            <div class="fw-bold">{{ r.conversationName || 'Untitled conversation' }}</div>
+            <div class="snippet">{{ r._matchSnippet ? (r._matchSnippet | slice:0:140) : '' }}</div>
+          </div>
+        </div>
+        <div class="d-flex justify-content-end gap-2 search-modal-buttons mt-3">
+          <button class="btn" (click)="closeSearchModal()">Close</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Rename Modal -->
+    <div *ngIf="renameModalVisible" class="rename-modal-overlay">
+      <div class="rename-modal-dialog">
+        <h5 class="mb-3">Rename Conversation</h5>
+        <input type="text" class="input-rename-chat form-control mb-2" [(ngModel)]="renameTitle" />
+        <div *ngIf="renameError" class="text-danger mb-2">{{ renameError }}</div>
+        <div class="d-flex justify-content-end gap-2 rename-modal-buttons">
+          <button class="btn" (click)="closeRenameModal()">Cancel</button>
+          <button class="btn" (click)="saveRename()">Save</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
