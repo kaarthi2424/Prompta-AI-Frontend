@@ -156,6 +156,18 @@
         <ng-template #chatContent>
           <div *ngFor="let pair of userBotPairs; let pi = index" class="conversation-set" id="pair-{{pi}}"
             [attr.data-pair-index]="pi">
+            <div *ngIf="pair.files && pair.files.length" class="conversation-file-tile">
+              <div class="conversation-file-wrap">
+                <div class="conversation-file-thumb" aria-hidden="true">{{ pair.files[0].ext ||
+                  getFileExtFromName(pair.files[0].fileName) }}</div>
+                <div class="conversation-file-info">
+                  <div class="conversation-file-name" [title]="pair.files[0].fileName">{{ pair.files[0].fileName }}
+                  </div>
+                  <div *ngIf="pair.files.length > 1" class="conversation-file-meta">+{{ pair.files.length - 1 }} more
+                  </div>
+                </div>
+              </div>
+            </div>
             <div class="user-pair">
               <div class="user-message-formal user-pop">
                 <span class="msg-label">You:</span> {{ pair.user }}
@@ -210,23 +222,28 @@
           <path d="M7.41 8.59L12 13.17l4.59-4.58L18 10l-6 6-6-6 1.41-1.41z" />
         </svg>
       </button>
-      <!-- Selected files preview (shows when files are chosen but not yet sent) -->
-      <div *ngIf="selectedFiles && selectedFiles.length" class="selected-files-preview">
-        <div *ngFor="let f of selectedFiles; let i = index" class="file-pill">
-          <svg class="file-icon" viewBox="0 0 24 24" width="18" height="18" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-            <rect x="3" y="3" width="18" height="18" rx="2" fill="#e74c3c"></rect>
-            <text x="12" y="16" text-anchor="middle" font-size="10" fill="#fff">PDF</text>
-          </svg>
-          <div class="file-name" title="{{ f.name }}">{{ f.name }}</div>
-          <button type="button" class="file-remove" (click)="removeSelectedFile(i)" aria-label="Remove file">✕</button>
-        </div>
-      </div>
 
       <div class="chat-window-input d-flex">
         <div class="input-with-icon w-100 position-relative">
           <textarea #aiInput rows="1" class="ai-textbox form-control" placeholder="Ask anything"
             [(ngModel)]="userMessage" (keydown)="onInputKeydown($event)"
-            (input)="autoResize($any($event.target))"></textarea> 
+            (input)="autoResize($any($event.target))"></textarea>
+          <!-- Inline attached file tile for unsent selected files (shows above textbox) -->
+          <div *ngIf="selectedFiles && selectedFiles.length" class="attached-files-overlay">
+            <div class="conversation-file-tile">
+              <div class="conversation-file-wrap">
+                <div class="conversation-file-thumb" aria-hidden="true">{{ getFileExt(selectedFiles[0]) ||
+                  getFileExtFromName(selectedFiles[0].name) }}</div>
+                <div class="conversation-file-info">
+                  <div class="conversation-file-name" [title]="selectedFiles[0].name">{{ selectedFiles[0].name }}</div>
+                  <div *ngIf="selectedFiles.length > 1" class="conversation-file-meta">+{{ selectedFiles.length - 1 }}
+                    more</div>
+                </div>
+              </div>
+              <button type="button" class="file-remove" (click)="removeSelectedFile(0)"
+                aria-label="Remove file">✕</button>
+            </div>
+          </div>
           <!-- hidden file input for uploads -->
           <input #fileInput type="file" style="display:none" multiple (change)="onFilesSelected($event)"
             accept=".pdf,.doc,.docx,.xls,.xlsx" />

@@ -211,8 +211,157 @@
   overflow: hidden;
 }
 
+/* Inline file chips displayed next to past user messages */
+.message-file-icons {
+  display: inline-flex;
+  gap: 6px;
+  margin-left: 8px;
+  vertical-align: middle;
+}
+
+.message-file-chip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 26px;
+  height: 20px;
+  border-radius: 6px;
+  font-size: 10px;
+  font-weight: 700;
+  color: #fff;
+  background: rgba(0, 0, 0, 0.35);
+  text-transform: uppercase;
+  padding: 0 6px;
+}
+
+.message-file-chip:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.24);
+}
+
+/* Attached file tile displayed over the textbox */
+.attached-files-overlay {
+  position: absolute;
+  /* align with the textarea content (matches .ai-textbox padding-left) */
+  left: 56px;
+  bottom: calc(100% + 8px);
+  z-index: 220;
+  transition: opacity 120ms ease, transform 160ms ease;
+  display: flex;
+  align-items: center;
+  pointer-events: auto;
+}
+
+.file-tile {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.03), rgba(255, 255, 255, 0.01));
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  padding: 10px 12px;
+  border-radius: 12px;
+  min-width: 320px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.28);
+}
+
+.file-tile-icon {
+  flex: 0 0 auto;
+  width: 20px;
+  height: 20px;
+}
+
+.file-tile-body {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.file-tile-name {
+  font-size: 0.95rem;
+  color: var(--text);
+  max-width: 220px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.file-tile-ext {
+  font-size: 0.78rem;
+  color: var(--muted);
+}
+
+.file-tile-remove {
+  background: transparent;
+  border: none;
+  color: var(--muted);
+  cursor: pointer;
+  padding: 4px 8px;
+  border-radius: 8px;
+}
+
+.file-tile-remove:hover {
+  color: var(--text);
+  background: rgba(255, 255, 255, 0.02);
+}
+
+.file-count {
+  margin-left: auto;
+  background: rgba(0, 0, 0, 0.3);
+  color: #fff;
+  padding: 6px 8px;
+  border-radius: 10px;
+  font-weight: 700;
+}
+
 .file-icon {
   flex: 0 0 auto;
+}
+
+/* Conversation-level file tile (renders above a user's message) */
+.conversation-file-tile {
+  display: flex;
+  justify-content: flex-end;
+  margin-bottom: 6px;
+}
+
+.conversation-file-wrap {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background: linear-gradient(180deg, rgba(0, 0, 0, 0.6), rgba(0, 0, 0, 0.5));
+  border: 1px solid rgba(255, 255, 255, 0.04);
+  padding: 8px 10px;
+  border-radius: 12px;
+  max-width: 60%;
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.28);
+}
+
+.conversation-file-thumb {
+  width: 30px;
+  height: 30px;
+  border-radius: 8px;
+  background: #006400;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.65rem;
+}
+
+.conversation-file-info {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.conversation-file-name {
+  color: var(--muted);
+  font-size: 0.75rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.conversation-file-meta {
+  color: var(--muted);
+  font-size: 0.78rem;
 }
 
 .file-name {
@@ -235,6 +384,33 @@
 .file-remove:hover {
   color: var(--text);
   background: rgba(255, 255, 255, 0.02);
+}
+
+/* When rendering the attached file inside the input wrapper, align it to the left
+   and ensure the remove button sits inside the tile */
+.attached-files-overlay .conversation-file-tile {
+  justify-content: flex-start;
+  /* left-align inside the input */
+  margin-bottom: 0;
+}
+
+.attached-files-overlay .conversation-file-wrap {
+  max-width: 360px;
+  /* allow enough room for filename */
+  min-width: 180px;
+}
+
+.attached-files-overlay .file-remove {
+  margin-left: 8px;
+  padding: 4px 8px;
+  flex: 0 0 auto;
+  align-self: center;
+}
+
+@media (max-width: 576px) {
+  .attached-files-overlay {
+    left: 48px;
+  }
 }
 
 @media (max-width: 992px) {

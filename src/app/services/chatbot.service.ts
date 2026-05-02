@@ -1,6 +1,7 @@
 import { Injectable } from '@angular/core';
 import { HttpClient, HttpHeaders } from '@angular/common/http';
 import { map, type Observable } from 'rxjs';
+import { tap } from 'rxjs/operators';
 
 @Injectable({
   providedIn: 'root'
@@ -26,8 +27,11 @@ export class ChatbotService {
       conversation_id: conversationId ? conversationId : null
     };
 
+    console.log('[ChatbotService] sendChat -> url:', url, 'payload:', payload, 'uploadedFiles:', uploadedFiles);
+
     return this.http.post<any>(url, payload).pipe(
       map(response => {
+        console.log('[ChatbotService] sendChat raw response:', response);
         // ADAPTER: Convert Python response { "answer": "..." } 
         // to the format Angular expects { "message": "...", "conversationId": "..." }
         return {
@@ -53,7 +57,28 @@ export class ChatbotService {
     // Pass 0 if undefined
     form.append('message_index', (typeof messageIndex === 'number' ? messageIndex : 0).toString());
 
-    return this.http.post<any[]>(url, form);
+    console.log('[ChatbotService] uploadFiles -> url:', url, 'conversationId:', conversationId, 'messageIndex:', messageIndex);
+    try {
+      console.log('[ChatbotService] uploadFiles -> files:', (files || []).map(f => ({ name: f.name, size: f.size, type: f.type })));
+      for (const entry of Array.from((form as FormData).entries())) {
+        const key = entry[0];
+        const val: any = entry[1];
+        if (val instanceof File) {
+          console.log('[ChatbotService] FormData entry ->', key, { name: val.name, size: val.size, type: val.type });
+        } else {
+          console.log('[ChatbotService] FormData entry ->', key, val);
+        }
+      }
+    } catch (e) {
+      console.warn('[ChatbotService] Could not enumerate FormData entries', e);
+    }
+
+    return this.http.post<any[]>(url, form).pipe(
+      tap({
+        next: (res) => console.log('[ChatbotService] uploadFiles response:', res),
+        error: (err) => console.error('[ChatbotService] uploadFiles error:', err)
+      })
+    );
   }
 
   loadContext(conversationId: string): Observable<any> {

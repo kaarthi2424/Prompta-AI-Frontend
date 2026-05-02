@@ -15,7 +15,8 @@ export class ChatbotComponent implements OnInit, OnDestroy {
   chatHistory: { sender: string; text: string }[] = [];
   conversations: any[] = [];
   welcomeVisible = true;
-  userBotPairs: { user: string, bot: string }[] = [];
+  userBotPairs: { user: string, bot: string, files?: { fileName: string, ext?: string }[] }[] = [];
+  attachedConversationFiles: { fileName: string, ext?: string }[] = [];
   sideOpen: boolean = true;
   selectedConversationId: string | null = null;
 
@@ -129,7 +130,7 @@ export class ChatbotComponent implements OnInit, OnDestroy {
       this.welcomeVisible = false;
 
       const msgs: any[] = convo.messages || [];
-      const pairs: { user: string; bot: string }[] = [];
+      const pairs: { user: string; bot: string, files?: { fileName: string, ext?: string }[] }[] = [];
       let highlightPairIndex: number | null = null;
       let matchedRole: 'user' | 'bot' | null = null;
 
@@ -141,8 +142,25 @@ export class ChatbotComponent implements OnInit, OnDestroy {
           if (i + 1 < msgs.length && msgs[i + 1].sender && msgs[i + 1].sender.toLowerCase() !== 'user') {
             botText = this.parseBotResponse(msgs[i + 1].messageText || '');
           }
+
+          // Detect attached files on the message using common backend keys
+          const attachedFiles: { fileName: string, ext?: string }[] = [];
+          const rawFiles = (m.fileNames || m.files || m.attachments || m.uploadedFiles || m.uploaded_files || m.fileList || m.filesUploaded || m.uploads || m.attachedFiles || m.attachments_list || m.files_list);
+          if (rawFiles) {
+            const fileArr = Array.isArray(rawFiles) ? rawFiles : [rawFiles];
+            fileArr.forEach((f: any) => {
+              let fileName = '';
+              if (typeof f === 'string') fileName = f;
+              else if (f && (f.fileName || f.file_name || f.filename || f.name)) fileName = f.fileName || f.file_name || f.filename || f.name;
+              if (fileName) {
+                const ext = fileName.includes('.') ? (fileName.split('.').pop() || '').toUpperCase().slice(0, 4) : '';
+                attachedFiles.push({ fileName, ext });
+              }
+            });
+          }
+
           const pairIndex = pairs.length;
-          pairs.push({ user: userText, bot: botText });
+          pairs.push({ user: userText, bot: botText, files: attachedFiles.length ? attachedFiles : undefined });
 
           if (typeof highlightMessageIndex === 'number' && highlightMessageIndex === i) {
             highlightPairIndex = pairIndex;
@@ -155,6 +173,15 @@ export class ChatbotComponent implements OnInit, OnDestroy {
         }
       }
       this.userBotPairs = pairs;
+
+      // Set attachedConversationFiles to files from the most recent user message (last pair)
+      this.attachedConversationFiles = [];
+      if (pairs && pairs.length) {
+        const lastPair = pairs[pairs.length - 1];
+        if (lastPair && lastPair.files && lastPair.files.length) {
+          this.attachedConversationFiles = lastPair.files.slice();
+        }
+      }
 
       setTimeout(() => {
         this.scrollToBottom();
@@ -199,6 +226,7 @@ export class ChatbotComponent implements OnInit, OnDestroy {
     this.userBotPairs = [];
     this.chatHistory = [];
     this.userMessage = '';
+    this.attachedConversationFiles = [];
     this.welcomeVisible = true;
     setTimeout(() => this.scrollToBottom(), 0);
   }
@@ -371,12 +399,21 @@ export class ChatbotComponent implements OnInit, OnDestroy {
     const currentMsgIndex = this.userBotPairs.length;
 
     const proceedToChatSend = (uploadedFilesData?: Array<any>) => {
-      const newPair = { user: message || (this.selectedFiles.length ? '[file upload]' : ''), bot: 'Thinking...' };
+      const uploadedFilesForChat = (uploadedFilesData && uploadedFilesData.length) ? uploadedFilesData.map(f => ({ fileName: f.fileName || f.filename || f.name || f.file_name || '', content: f.content || f.data || '' })) : undefined;
+
+      const newPair = {
+        user: message || (this.selectedFiles.length ? '[file upload]' : ''),
+        bot: 'Thinking...',
+        files: (uploadedFilesForChat && uploadedFilesForChat.length) ? uploadedFilesForChat.map(f => {
+          const fileName = f.fileName || '';
+          const ext = (fileName && fileName.indexOf('.') !== -1) ? (fileName.split('.').pop() || '').toUpperCase().slice(0, 4) : '';
+          return { fileName, ext };
+        }) : undefined
+      };
+
       this.userBotPairs.push(newPair);
       const pairIndex = this.userBotPairs.length - 1;
       setTimeout(() => this.scrollToBottom(), 0);
-
-      const uploadedFilesForChat = (uploadedFilesData && uploadedFilesData.length) ? uploadedFilesData.map(f => ({ fileName: f.fileName || '', content: f.content || '' })) : undefined;
 
       // Pass the PRE-GENERATED ID to the chat endpoint
       this.chatbotService.sendChat(message, this.selectedConversationId!, uploadedFilesForChat).subscribe({
@@ -397,19 +434,27 @@ export class ChatbotComponent implements OnInit, OnDestroy {
 
     if (this.selectedFiles && this.selectedFiles.length) {
       const filesToUpload = this.selectedFiles.slice();
-      this.selectedFiles = [];
+      const fallbackUploadedFiles = filesToUpload.map(f => ({ fileName: f.name || '', content: '' }));
       this.showToast('Uploading files...');
 
       // --- FIX 3: Pass the ID and Index to the upload endpoint ---
+      console.log('[ChatbotComponent] Uploading files -> conversationId:', this.selectedConversationId, 'messageIndex:', currentMsgIndex, 'files:', filesToUpload.map(f => ({ name: f.name, size: f.size, type: f.type })));
       this.chatbotService.uploadFiles(filesToUpload, this.selectedConversationId, currentMsgIndex).subscribe({
         next: (res) => {
+          console.log('[ChatbotComponent] uploadFiles response:', res);
           this.showToast('Files uploaded');
-          proceedToChatSend(Array.isArray(res) ? res : undefined);
+          const resp = Array.isArray(res) && res.length ? res : fallbackUploadedFiles;
+          proceedToChatSend(resp);
+          // clear selectedFiles only after we created the chat pair
+          this.selectedFiles = [];
+          try { this.cdr.markForCheck(); } catch (e) { }
         },
         error: (err) => {
-          console.error('Upload failed', err);
+          console.error('[ChatbotComponent] Upload failed', err);
           this.showToast('File upload failed');
-          proceedToChatSend();
+          proceedToChatSend(fallbackUploadedFiles);
+          this.selectedFiles = [];
+          try { this.cdr.markForCheck(); } catch (e) { }
         }
       });
     } else {
@@ -450,8 +495,24 @@ export class ChatbotComponent implements OnInit, OnDestroy {
     const files = Array.from(input.files || []);
     if (files.length === 0) return;
     this.selectedFiles = files;
-    this.showToast(`${files.length} file(s) ready to upload`);
+    console.log('[ChatbotComponent] onFilesSelected -> selectedFiles:', files.map(f => ({ name: f.name, size: f.size, type: f.type })));
+    this.showToast('Files uploaded');
+    try { this.cdr.markForCheck(); } catch (e) { }
     if (input) input.value = '';
+  }
+
+  getFileExt(file: File | null | undefined): string {
+    if (!file || !file.name) return '';
+    const parts = file.name.split('.');
+    if (parts.length < 2) return '';
+    return (parts.pop() || '').toUpperCase().slice(0, 4);
+  }
+
+  getFileExtFromName(name: string | null | undefined): string {
+    if (!name) return '';
+    const parts = name.split('.');
+    if (parts.length < 2) return '';
+    return (parts.pop() || '').toUpperCase().slice(0, 4);
   }
 
   removeSelectedFile(index: number) {
